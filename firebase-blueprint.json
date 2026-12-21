@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user profile for customer, vendor, driver, or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Full name of the user" },
+        "email": { "type": "string", "format": "email", "description": "User email address" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "role": { "type": "string", "enum": ["customer", "vendor", "driver", "admin"], "description": "Primary active role" },
+        "roles": { "type": "string", "description": "Comma-separated list of permitted roles for multi-role support" },
+        "deliveryArea": { "type": "string", "description": "Selected primary eThekwini delivery area" },
+        "storeId": { "type": "string", "description": "Associated store ID if vendor" },
+        "driverStatus": { "type": "string", "enum": ["none", "pending", "approved", "rejected"], "description": "Driver application review status" },
+        "createdAt": { "type": "string", "description": "Account creation timestamp" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Local food vendor partner store document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Store unique ID" },
+        "ownerUid": { "type": "string", "description": "Firebase UID of the owning vendor" },
+        "name": { "type": "string", "description": "Store business name" },
+        "description": { "type": "string", "description": "Store description and specialties" },
+        "area": { "type": "string", "description": "Primary eThekwini delivery area" },
+        "address": { "type": "string", "description": "Kitchen street address" },
+        "phone": { "type": "string", "description": "Store phone number" },
+        "logoUrl": { "type": "string", "description": "Store logo image URL" },
+        "coverUrl": { "type": "string", "description": "Store banner cover photo URL" },
+        "rating": { "type": "number", "description": "Average customer rating" },
+        "reviewCount": { "type": "number", "description": "Number of customer reviews" },
+        "categories": { "type": "string", "description": "Food categories comma-separated" },
+        "status": { "type": "string", "enum": ["active", "hidden", "inactive"], "description": "Store visibility status" },
+        "isPromoted": { "type": "boolean", "description": "Whether store is featured on customer home" },
+        "minOrder": { "type": "number", "description": "Minimum order value in ZAR" },
+        "prepTime": { "type": "string", "description": "Average kitchen prep time" },
+        "subscriptionStatus": { "type": "string", "enum": ["trial", "active", "expired", "suspended"], "description": "Subscription state" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      },
+      "required": ["id", "ownerUid", "name", "area", "status"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Food dish or menu item sold by a vendor.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Product ID" },
+        "storeId": { "type": "string", "description": "ID of the parent store" },
+        "storeName": { "type": "string", "description": "Name of the parent store" },
+        "name": { "type": "string", "description": "Product name" },
+        "description": { "type": "string", "description": "Description of dish and ingredients" },
+        "price": { "type": "number", "description": "Price in Rands" },
+        "category": { "type": "string", "description": "Food category" },
+        "imageUrl": { "type": "string", "description": "Product photo URL" },
+        "isAvailable": { "type": "boolean", "description": "In stock status" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      },
+      "required": ["id", "storeId", "name", "price", "isAvailable"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer food order document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Order ID (e.g. MBG-123456)" },
+        "customerId": { "type": "string", "description": "Firebase UID of customer" },
+        "customerName": { "type": "string", "description": "Customer full name" },
+        "customerPhone": { "type": "string", "description": "Customer contact phone" },
+        "deliveryAddress": { "type": "string", "description": "Street address for dropoff" },
+        "deliveryArea": { "type": "string", "description": "Dropoff eThekwini area" },
+        "storeId": { "type": "string", "description": "Store ID" },
+        "storeName": { "type": "string", "description": "Store name" },
+        "storeArea": { "type": "string", "description": "Pickup eThekwini area" },
+        "subtotal": { "type": "number", "description": "Order subtotal" },
+        "deliveryFee": { "type": "number", "description": "Delivery route fee" },
+        "total": { "type": "number", "description": "Total order amount" },
+        "status": { "type": "string", "enum": ["placed", "confirmed", "preparing", "ready_for_pickup", "picked_up", "in_transit", "delivered", "cancelled"], "description": "Order lifecycle status" },
+        "paymentMethod": { "type": "string", "enum": ["cash_on_delivery", "card_on_delivery"], "description": "Payment method" },
+        "driverId": { "type": "string", "description": "Assigned driver UID" },
+        "driverName": { "type": "string", "description": "Driver name" },
+        "driverPhone": { "type": "string", "description": "Driver phone number" },
+        "createdAt": { "type": "string", "description": "Order placed timestamp" }
+      },
+      "required": ["id", "customerId", "storeId", "deliveryArea", "total", "status"]
+    },
+    "DeliveryJob": {
+      "title": "DeliveryJob",
+      "description": "Delivery task assigned or available to drivers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Job ID" },
+        "orderId": { "type": "string", "description": "Corresponding Order ID" },
+        "storeId": { "type": "string", "description": "Pickup store ID" },
+        "storeName": { "type": "string", "description": "Store name" },
+        "pickupArea": { "type": "string", "description": "Pickup area" },
+        "pickupAddress": { "type": "string", "description": "Pickup address" },
+        "dropoffArea": { "type": "string", "description": "Dropoff area" },
+        "dropoffAddress": { "type": "string", "description": "Dropoff address" },
+        "customerName": { "type": "string", "description": "Customer name" },
+        "customerPhone": { "type": "string", "description": "Customer phone" },
+        "fee": { "type": "number", "description": "Driver payout fee" },
+        "orderTotal": { "type": "number", "description": "Order total to collect" },
+        "status": { "type": "string", "enum": ["available", "accepted", "picked_up", "delivered", "cancelled"], "description": "Job status" },
+        "driverId": { "type": "string", "description": "Driver UID" },
+        "driverName": { "type": "string", "description": "Driver name" },
+        "driverPhone": { "type": "string", "description": "Driver phone" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      },
+      "required": ["id", "orderId", "fee", "status"]
+    },
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Delivery driver application and operational profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase UID of driver" },
+        "name": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "description": "Driver email" },
+        "phone": { "type": "string", "description": "Contact phone" },
+        "deliveryArea": { "type": "string", "description": "Preferred operating area" },
+        "vehicleType": { "type": "string", "description": "Bicycle, Scooter, Motorbike, or Car" },
+        "licenseNumber": { "type": "string", "description": "ID or Driver License number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "Approval status" },
+        "isOnline": { "type": "boolean", "description": "Current availability toggle" },
+        "totalEarnings": { "type": "number", "description": "Accumulated delivery fees" },
+        "createdAt": { "type": "string", "description": "Application date" }
+      },
+      "required": ["uid", "name", "phone", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User account profiles with role and permissions."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Local food vendors with menus and owner UID."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Menu products and dishes."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer food delivery orders."
+    },
+    "/deliveryJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/DeliveryJob" },
+      "description": "Delivery dispatcher jobs for drivers."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverProfile" },
+      "description": "Driver onboarding applications and profiles."
+    }
+  }
+}

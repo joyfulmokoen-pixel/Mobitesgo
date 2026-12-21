@@ -1,0 +1,6 @@
+{
+  "name": "MobitesGo - Premium Local Food & Delivery",
+  "description": "MobitesGo is Durban's premier local food delivery platform serving KwaMashu, Inanda, Ntuzuma, Phoenix, Umhlanga, and surrounding eThekwini communities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

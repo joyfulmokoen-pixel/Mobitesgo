@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'admin') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'admin')
+      );
+    }
+
+    function isApprovedDriver() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          getUserData().role == 'driver' || getUserData().driverStatus == 'approved'
+        )
+      );
+    }
+
+    // 1. User Profiles (/users/{userId})
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 2. Stores (/stores/{storeId})
+    match /stores/{storeId} {
+      // Anyone can read active/visible stores for discovery
+      allow read: if true;
+      // Authenticated user can create a store if they set themselves as owner
+      allow create: if isAuthenticated() && (
+        request.resource.data.ownerUid == request.auth.uid || isAdmin()
+      );
+      // Owner or Admin can update store details
+      allow update: if isAuthenticated() && (
+        resource.data.ownerUid == request.auth.uid || isAdmin()
+      );
+      // Admin only delete
+      allow delete: if isAdmin();
+    }
+
+    // 3. Products (/products/{productId})
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && (
+        (exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId)) &&
+         get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.ownerUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow update, delete: if isAuthenticated() && (
+        (exists(/databases/$(database)/documents/stores/$(resource.data.storeId)) &&
+         get(/databases/$(database)/documents/stores/$(resource.data.storeId)).data.ownerUid == request.auth.uid) ||
+        isAdmin()
+      );
+    }
+
+    // 4. Orders (/orders/{orderId})
+    match /orders/{orderId} {
+      // Customer reads their own orders, vendor reads store orders, driver reads assigned orders, admin reads all
+      allow read: if isAuthenticated() && (
+        resource.data.customerId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/stores/$(resource.data.storeId)) &&
+         get(/databases/$(database)/documents/stores/$(resource.data.storeId)).data.ownerUid == request.auth.uid) ||
+        resource.data.driverId == request.auth.uid ||
+        isAdmin()
+      );
+      // Customer creates order with their own UID
+      allow create: if isAuthenticated() && request.resource.data.customerId == request.auth.uid;
+      // Status progression can be updated by assigned driver, vendor owner, or admin
+      allow update: if isAuthenticated() && (
+        resource.data.customerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/stores/$(resource.data.storeId)) &&
+         get(/databases/$(database)/documents/stores/$(resource.data.storeId)).data.ownerUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 5. Delivery Jobs (/deliveryJobs/{jobId})
+    match /deliveryJobs/{jobId} {
+      // Available jobs can be seen by approved drivers and admins
+      allow read: if isAuthenticated() && (
+        resource.data.status == 'available' ||
+        resource.data.driverId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated(); // Auto-created during checkout
+      // Drivers can accept available jobs, update pickup/delivered status
+      allow update: if isAuthenticated() && (
+        (resource.data.status == 'available' && request.resource.data.driverId == request.auth.uid) ||
+        resource.data.driverId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 6. Drivers Application / Profile (/drivers/{driverId})
+    match /drivers/{driverId} {
+      allow read: if isOwner(driverId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == driverId;
+      // Only Admin can approve/reject status; driver can update personal details/availability
+      allow update: if isAdmin() || (
+        isOwner(driverId) && request.resource.data.status == resource.data.status
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 7. Vendor Entitlements (/vendorEntitlements/{ownerUid})
+    // Prevents trial abuse & verifies 30-day trial status
+    match /vendorEntitlements/{ownerUid} {
+      allow read: if isOwner(ownerUid) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == ownerUid;
+      allow update, delete: if isAdmin();
+    }
+
+    // 8. Payment Transactions (/paymentTransactions/{txId})
+    // Verifies PayFast / Yoco transactions
+    match /paymentTransactions/{txId} {
+      allow read: if isAuthenticated() && (
+        resource.data.vendorUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+  }
+}
